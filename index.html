@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presentation Prompter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation; /* Prevents double-tap zoom on mobile */
+        }
+        /* Custom scrollbar for a cleaner look */
+        #script-display::-webkit-scrollbar {
+            width: 8px;
+        }
+        #script-display::-webkit-scrollbar-track {
+            background: #2d3748; /* gray-800 */
+        }
+        #script-display::-webkit-scrollbar-thumb {
+            background: #4a5568; /* gray-600 */
+            border-radius: 4px;
+        }
+        #script-display::-webkit-scrollbar-thumb:hover {
+            background: #718096; /* gray-500 */
+        }
+        .control-btn {
+            @apply text-white font-bold py-2 px-2 rounded-lg flex flex-col items-center justify-center transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex flex-col h-screen overflow-hidden">
+
+    <header class="bg-gray-800 text-white p-2 shadow-md w-full flex justify-between items-center z-10 flex-shrink-0">
+        <h1 class="text-lg font-bold">Presentation Prompter</h1>
+        <div id="slide-counter" class="text-lg font-semibold bg-gray-700 px-3 py-1 rounded-md">Slide 1 / 26</div>
+    </header>
+
+    <main id="script-display" class="flex-grow p-8 md:p-12 overflow-y-auto text-2xl md:text-3xl lg:text-4xl bg-gray-900">
+        </main>
+
+    <footer class="bg-gray-800 p-3 shadow-lg w-full z-10 flex-shrink-0">
+        <div class="grid grid-cols-4 gap-3 max-w-lg mx-auto">
+            
+            <button id="prev-btn" class="control-btn bg-blue-600 hover:bg-blue-700 col-span-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                <span class="text-xs sm:text-sm">Previous</span>
+            </button>
+            <button id="next-btn" class="control-btn bg-blue-600 hover:bg-blue-700 col-span-1">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                 <span class="text-xs sm:text-sm">Next</span>
+            </button>
+            
+            <button id="decrease-font-btn" class="control-btn bg-gray-600 hover:bg-gray-700 col-span-1">
+                <span class="text-xl font-bold">-</span>
+                <span class="text-xs sm:text-sm">Size</span>
+            </button>
+            <button id="increase-font-btn" class="control-btn bg-gray-600 hover:bg-gray-700 col-span-1">
+                <span class="text-xl font-bold">+</span>
+                <span class="text-xs sm:text-sm">Size</span>
+            </button>
+
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- SCRIPT CONTENT ---
+            // Each item in this array is the text for one slide.
+            const script = [
+                // Slide 1 - Title Page
+                `"Good morning. My name is Dr. Wasupon Srisatit, and today's Endocrinology Grand Round will focus on a common yet complex case, the type we frequently see in consultation from the ENT department."`,
+                // Slide 2 - Patient Profile
+                `"Our patient is a 72-year-old Thai female from Chainat. She is a retired Buddhist nun and teacher. Prior to this admission, she was able to perform all activities of daily living without limitation."`,
+                // Slide 3 - Present Illness (Initial)
+                `"Her present illness began approximately 3 years ago with the incidental finding of a left-sided neck mass. At that time, she was asymptomatic, and several fine-needle aspirations were negative for malignancy."`,
+                // Slide 4 - Present Illness (Progression)
+                `"Two months prior to admission, she developed an unintentional weight loss of 10 kg. A repeat FNA was performed, and the pathology returned as Papillary Thyroid Carcinoma with extensive cystic cervical lymph node metastasis."`,
+                // Slide 5 - Present Illness (Surgery)
+                `"Two weeks prior to admission, on August 8th, she underwent a total thyroidectomy with left neck dissection. Only the right upper parathyroid gland was preserved. She was discharged five days later on high-dose calcium carbonate and calcitriol."`,
+                // Slide 6 - Management in last visit
+                `"This table details her post-operative calcium levels. An initial dip to a corrected calcium of 7.5 on post-op day 1 prompted an increase in supplementation. By the time of discharge, her levels had normalized."`,
+                // Slide 7 - Present Illness (Acute Symptoms)
+                `"However, three days prior to this admission, her family noted she became increasingly drowsy. On the day of her scheduled follow-up, she presented with an altered mental status and was sent to the ER."`,
+                // Slide 8 - Personal/Social/Family History
+                `"Her personal, social, and family histories were non-contributory. She had no history of radiation, denied alcohol or tobacco use, and had no known family history of malignancy."`,
+                // Slide 9 - Underlying Disease & Meds
+                `"Her underlying diseases include hypertension and a prior CVA with full recovery. Her medications on admission included Amlodipine, along with 6 grams of calcium carbonate and 1 mcg of calcitriol daily."`,
+                // Slide 10 - Physical Exam (General/HEENT)
+                `"On physical examination, she appeared lethargic and weak. Her vitals were stable. A notable finding was a flat jugular venous pressure, suggesting volume depletion."`,
+                // Slide 11 - Physical Exam (Neck/CVS/Resp)
+                `"Her neck exam revealed a clean, well-approximated surgical incision. The cardiovascular and respiratory systems were unremarkable."`,
+                // Slide 12 - Physical Exam (Abdomen/Skin)
+                `"The abdominal, skin, and extremity examinations were also within normal limits."`,
+                // Slide 13 - Physical Exam (Neuro)
+                `"Neurologically, she was lethargic, confused, and oriented only to person. Motor strength was at least grade IV throughout, with normal tone and reflexes. There were no signs of meningeal irritation."`,
+                // Slide 14 - Initial Lab Findings
+                `"Initial labs from the outpatient clinic revealed the critical finding: a corrected calcium of 18.4 mg/dL. We also noted an elevated BUN and Creatinine, hyponatremia, hypokalemia, and a significant metabolic alkalosis."`,
+                // Slide 15 - Problem Lists
+                `"This led to our initial problem list: 1. Acute symptomatic severe hypercalcemia, 2. Her known Papillary Thyroid Carcinoma S/P thyroidectomy, and 3. Acute Kidney Injury."`,
+                // Slide 16 - Investigations
+                `"We will now review the investigations performed in the emergency department."`,
+                // Slide 17 - ECG
+                `"Her ECG showed a sinus rhythm. The most significant finding is a markedly short QT interval, with a QTc of 376 milliseconds, a classic manifestation of severe hypercalcemia."`,
+                // Slide 18 - CBC
+                `"The complete blood count showed a leukocytosis of 18,520 with an 88.7% neutrophil predominance, consistent with a physiological stress response."`,
+                // Slide 19 - Confirmatory Labs
+                `"Confirmatory hospital labs showed a peak total calcium of 19.1 mg/dL. Her iPTH was appropriately suppressed at 6.6, confirming a non-PTH-mediated process. We also see evidence of post-surgical hypothyroidism."`,
+                // Slide 20 - Urine Studies
+                `"A spot urine calcium-to-creatinine ratio was elevated at 0.35, indicating hypercalciuria and effectively ruling out Familial Hypocalciuric Hypercalcemia."`,
+                // Slide 21 - Bedside Ultrasound
+                `"A bedside ultrasound in the ER confirmed significant volume depletion, with a small, collapsible IVC and a hyperdynamic heart."`,
+                // Slide 22 - Lab Trajectory Table
+                `"This table provides a comprehensive summary of her key laboratory values throughout the hospital stay, which we will visualize on the following graphs."`,
+                // Slide 23 - Calcium and Creatinine Trajectory
+                `"This graph illustrates the clinical course, showing the initial post-operative hypocalcemia nadir, the subsequent dramatic rise to a peak corrected calcium of 19.1 mg/dL, and the delayed but severe acute kidney injury, with creatinine peaking at 3.17 mg/dL."`,
+                // Slide 24 - Pathophysiology
+                `"The pathophysiology is the classic triad of the Calcium-Alkali Syndrome. Hypercalcemia, metabolic alkalosis, and acute kidney injury create a vicious cycle that perpetuates the condition."`,
+                // Slide 25 - ER Management
+                `"Initial management focused on breaking this cycle. She received aggressive IV fluid hydration, as shown by the positive fluid balance on Day 1, and calcitonin was administered to lower calcium levels."`,
+                // Slide 26 - Clinical Course Summary
+                `"This final chart summarizes her entire admission. We can see the three phases of management: crisis intervention with fluids and calcitonin; stabilization with cautious reintroduction of calcium and calcitriol at lower doses; and finally, fine-tuning her regimen to maintain normocalcemia as her renal function recovered. Thank you."`
+            ];
+            
+            // --- STATE VARIABLES ---
+            let currentSlide = 0;
+            let fontSize = 32; // initial font size in pixels
+            let lineHeight = 1.6; // initial line height
+
+            // --- DOM ELEMENTS ---
+            const scriptDisplay = document.getElementById('script-display');
+            const slideCounter = document.getElementById('slide-counter');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const decreaseFontBtn = document.getElementById('decrease-font-btn');
+            const increaseFontBtn = document.getElementById('increase-font-btn');
+
+            // --- FUNCTIONS ---
+            
+            /**
+             * Updates the main display with the current slide's script and counter.
+             */
+            function updateDisplay() {
+                scriptDisplay.innerHTML = script[currentSlide].replace(/\n/g, '<br>');
+                slideCounter.textContent = `Slide ${currentSlide + 1} / ${script.length}`;
+                scriptDisplay.scrollTop = 0; // Reset scroll to top on slide change
+            }
+            
+            /**
+             * Changes the font size of the script display and adjusts line height.
+             * @param {number} amount - The amount to increase or decrease the font size by.
+             */
+            function changeFontSize(amount) {
+                fontSize = Math.max(16, fontSize + amount); // Set a minimum font size of 16px
+                scriptDisplay.style.fontSize = `${fontSize}px`;
+                scriptDisplay.style.lineHeight = `${lineHeight}`; 
+            }
+
+            // --- EVENT LISTENERS ---
+            prevBtn.addEventListener('click', () => {
+                if (currentSlide > 0) {
+                    currentSlide--;
+                    updateDisplay();
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentSlide < script.length - 1) { 
+                    currentSlide++;
+                    updateDisplay();
+                }
+            });
+
+            increaseFontBtn.addEventListener('click', () => changeFontSize(2));
+            decreaseFontBtn.addEventListener('click', () => changeFontSize(-2));
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === ' ') { // Next on Right Arrow or Space
+                    e.preventDefault(); // Prevent space from scrolling the page
+                    nextBtn.click();
+                } else if (e.key === 'ArrowLeft') { // Previous on Left Arrow
+                    prevBtn.click();
+                }
+            });
+
+
+            // --- INITIALIZATION ---
+            // Set initial styles and load the first slide
+            scriptDisplay.style.fontSize = `${fontSize}px`;
+            scriptDisplay.style.lineHeight = `${lineHeight}`;
+            updateDisplay();
+        });
+    </script>
+</body>
+</html>
